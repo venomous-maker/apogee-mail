@@ -12,9 +12,9 @@
 //   notifications.send(user, new InvoicePaid(7))
 //   notifications.route("mail", "ops@example.com").notify(new ServerDown())     // without a user
 import "std"
-import "apogee-support"
-import "apogee-queue"
-import "grav-db"
+import { Moment, Text } from "apogee-support"
+import { AssertionError, Events, Job, JobCodec, QueueManager } from "apogee-queue"
+import { Pool } from "grav-db"
 import "mailable.grav"
 import "mailer.grav"
 
@@ -275,7 +275,7 @@ namespace apogee {
             throw new AssertionError("expected a " + nameof(N) + " sent to " + n.notifiableKey());
         }
         fn assertNotSentTo<N>(n: Notifiable) { if (self.sentTo::<N>(n).size() > 0) { throw new AssertionError("expected no " + nameof(N) + " sent to " + n.notifiableKey()); } }
-        fn assertNothingSent() { if (self.recorded.size() > 0) { throw new AssertionError("expected no notifications; ${self.recorded.size()} were sent"); } }
+        fn assertNothingSent() { if (!self.recorded.isEmpty()) { throw new AssertionError("expected no notifications; ${self.recorded.size()} were sent"); } }
         fn assertCount(n: int) { if (self.recorded.size() != n) { throw new AssertionError("expected ${n} notification(s), got ${self.recorded.size()}"); } }
     }
 

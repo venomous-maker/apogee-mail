@@ -14,7 +14,7 @@
 //   mailer.to("ada@example.com").send(new OrderShipped(42))
 import "std"
 import "std/net"
-import "apogee-support"
+import { Moment } from "apogee-support"
 
 namespace apogee {
 
@@ -100,12 +100,12 @@ namespace apogee {
             for (a in self.to) { m.to(a.toString()); }
             for (a in self.cc) { m.cc(a.toString()); }
             for (a in self.bcc) { m.bcc(a.toString()); }
-            if (self.replyTo.size() > 0) { m.replyTo(self.replyTo[0].toString()); }
+            if (!self.replyTo.isEmpty()) { m.replyTo(self.replyTo[0].toString()); }
             m.subject(self.subject);
             if (self.text != "") { m.text(self.text); }
             if (self.html != "") { m.html(self.html); }
             for ((k, v) in self.headers) { m.header(k, v); }
-            if (self.tags.size() > 0) { m.header("X-Tags", Str.join(self.tags, ", ")); }
+            if (!self.tags.isEmpty()) { m.header("X-Tags", Str.join(self.tags, ", ")); }
             for ((k, v) in self.metadata) { m.header("X-Metadata-" + k, v); }
             for (a in self.attachments) { m.attach(a.name(), a.contentType(), a.bytes()); }
             return m;

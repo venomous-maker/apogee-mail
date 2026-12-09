@@ -3,7 +3,7 @@
 // failover and round-robin transports over several others.
 import "std"
 import "std/net"
-import "apogee-support"
+import { Moment, Text } from "apogee-support"
 import "mailable.grav"
 import "mailer.grav"
 
