@@ -1,7 +1,6 @@
 // apogee-mail's tests: Markdown, addresses, mailables (views, Markdown in the
 // theme, HTML, text, attachments, MIME), transports (array, log, failover,
-// round robin, SMTP against a tiny local server), queued mail, the fake, and
-// notifications (mail, database, log, custom channels, queued, anonymous).
+// round robin, SMTP against a tiny local server), queued mail and the fake.
 import "std"
 import "std/net"
 import "../src/all.grav"
@@ -29,24 +28,6 @@ class Invoice extends Mailable {
     }
 }
 
-@App class User implements Notifiable {
-    public id: long = 0
-    public email: string = ""
-    constructor(id: long = 0, email: string = "") { self.id = id; self.email = email }
-    fn routeNotificationFor(channel: string) -> string { return channel == "mail" ? self.email : (channel == "sms" ? "+254700000${self.id}" : "") }
-    fn notifiableKey() -> string { return "User:${self.id}" }
-}
-class InvoicePaid extends Notification {
-    public amount: long = 0
-    constructor(amount: long = 0) { self.amount = amount }
-    fn via(n: Notifiable) -> Array<string> { return ["mail", "database", "log", "sms"] }
-    fn toMail(n: Notifiable) -> MailMessage {
-        return new MailMessage().subject("Payment received").greeting("Hi!").line("We got ${self.amount} KES.").action("View receipt", "https://x.io/r").line("Thanks for your business.")
-    }
-    fn toArray(n: Notifiable) -> HashMap<string, any> { return {"amount": self.amount} }
-}
-
-class Outbox { static sms: Array<string> = new Array<string>() }
 
 fn views() -> ViewFactory {
     let dir = Path.combine(Dir.temp(), "apogee-mail-views/mail")
@@ -192,41 +173,3 @@ test "queued mail is sent by a worker; the fake records" {
     assertEq("${failed} ${t.messages().size()}", "true 1")
 }
 
-test "notifications: mail, database inbox, log, custom channels, queued, anonymous, fake" {
-    let t = new ArrayTransport()
-    let m = mailer(t)
-    let sender = new NotificationSender()
-    sender.mailer = m
-    let logged = new Array<string>()
-    sender.log = fn(line: string) { logged.push(line) }
-    sender.extend("sms", fn(n: Notifiable, x: Notification) { Outbox.sms.push(n.routeNotificationFor("sms") + ": paid") })
-    let ada = new User(1, "ada@x.io")
-    sender.send(ada, new InvoicePaid(500))
-    let mail = t.messages()[0]
-    assertEq("${mail.subject} ${mail.to[0].email}", "Payment received ada@x.io")
-    assertEq(Str.contains(mail.html, "We got 500 KES.") && Str.contains(mail.html, ">View receipt</a>") && Str.contains(mail.html, "copy this URL into your browser"), true)
-    let inbox = sender.store.forNotifiable("User:1")
-    assertEq("${inbox.size()} ${inbox[0].type} ${inbox[0].data["amount"]} ${sender.store.unreadCount("User:1")}", "1 InvoicePaid 500 1")
-    assertEq("${sender.store.markAsRead(inbox[0].id)} ${sender.store.unreadCount("User:1")}", "true 0")
-    assertEq("${Str.contains(logged[0], "InvoicePaid to User:1: {\"amount\":500}")} ${Outbox.sms[0]}", "true +2547000001: paid")
-    sender.route("mail", "ops@x.io").route("sms", "")
-    let anon = sender.route("mail", "ops@x.io")
-    sender.sendNow(anon, new InvoicePaid(1))
-    assertEq(t.messages()[1].to[0].email, "ops@x.io")
-    // queued
-    let q = new QueueManager(m.container)
-    q.addConnection("memory", new MemoryQueueDriver())
-    q.defaultConnection = "memory"
-    m.container.instance::<NotificationSender>(sender)
-    sender.queueManager = q
-    sender.send(ada, new InvoicePaid(7).onQueue("notifications"))
-    assertEq(q.size("notifications"), 1)
-    let o = new WorkerOptions(); o.stopWhenEmpty = true; o.memoryMb = 0; o.sleep = 0.01
-    q.worker().work("memory", ["notifications"], o)
-    assertEq("${t.messages().size()} ${sender.store.forNotifiable("User:1").size()}", "3 2")
-    sender.fake()
-    sender.send(ada, new InvoicePaid(3))
-    sender.assertSentTo::<InvoicePaid>(ada, fn(x: InvoicePaid) -> bool { return x.amount == 3 })
-    sender.assertNotSentTo::<InvoicePaid>(new User(2, "b@x.io"))
-    sender.assertCount(1)
-}

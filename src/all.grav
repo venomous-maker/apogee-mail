@@ -1,8 +1,7 @@
-// apogee-mail: mail and notifications. Markdown, mailables and the mail
-// theme, transports (SMTP, log, array, sendmail, failover, round robin),
-// mailers (now, queued, faked), and notifications over mail, database, log
-// and your own channels.
+// apogee-mail: mail. Markdown, mailables and the mail theme, transports
+// (SMTP, log, array, sendmail, failover, round robin), mailers (now, queued,
+// faked), and MailMessage, the mail a notification builds (notifications
+// themselves are in apogee-notifications).
 import "mailable.grav"
 import "transports.grav"
 import "mailer.grav"
-import "notifications.grav"

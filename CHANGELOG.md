@@ -6,6 +6,13 @@ compiler versions it builds with.
 
 ## Unreleased
 
+- Notifications move to their own package, apogee-notifications, with Laravel's
+  feature set; import it alongside this one (an Apogee app gets both). Breaking:
+  `Notification`, `Notifiable`, `NotificationSender` and the rest are no longer
+  here. `MailMessage` stays.
+- `MailMessage` has `from`, `replyTo`, `bcc`, `mailer`, `tag` and `metadata`.
+- No longer depends on grav-db.
+
 ## 0.3.3 (2026-12-09)
 
 - Needs grav 1.15.0 or later: with 1.14, the standard library's `Pool` and

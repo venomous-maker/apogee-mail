@@ -293,7 +293,18 @@ namespace apogee {
         public level: string = "primary"
         public attachmentList: Array<Attachment>
         public ccList: Array<string>
-        constructor() { self.lines = new Array<string>(); self.outroLines = new Array<string>(); self.attachmentList = new Array<Attachment>(); self.ccList = new Array<string>(); }
+        public bccList: Array<string>
+        public replyToList: Array<string>
+        public fromAddress: string = ""
+        public fromName: string = ""
+        // The mailer it goes through ("" for the default).
+        public mailerName: string = ""
+        public tagList: Array<string>
+        public metadataMap: HashMap<string, string>
+        constructor() {
+            self.lines = new Array<string>(); self.outroLines = new Array<string>(); self.attachmentList = new Array<Attachment>(); self.ccList = new Array<string>();
+            self.bccList = new Array<string>(); self.replyToList = new Array<string>(); self.tagList = new Array<string>(); self.metadataMap = new HashMap<string, string>();
+        }
         fn subject(s: string) -> MailMessage { self.subjectLine = s; return self; }
         fn greeting(s: string) -> MailMessage { self.greetingLine = s; return self; }
         fn salutation(s: string) -> MailMessage { self.salutationLine = s; return self; }
@@ -304,6 +315,12 @@ namespace apogee {
         fn error() -> MailMessage { self.level = "error"; return self; }
         fn attach(path: string, name: string = "") -> MailMessage { self.attachmentList.push(new Attachment(path, name, "")); return self; }
         fn cc(address: string) -> MailMessage { self.ccList.push(address); return self; }
+        fn bcc(address: string) -> MailMessage { self.bccList.push(address); return self; }
+        fn replyTo(address: string) -> MailMessage { self.replyToList.push(address); return self; }
+        fn from(address: string, name: string = "") -> MailMessage { self.fromAddress = address; self.fromName = name; return self; }
+        fn mailer(name: string) -> MailMessage { self.mailerName = name; return self; }
+        fn tag(t: string) -> MailMessage { self.tagList.push(t); return self; }
+        fn metadata(key: string, value: string) -> MailMessage { self.metadataMap.put(key, value); return self; }
         // As Markdown for the theme.
         fn toMarkdown(appName: string) -> string {
             let sb = new StringBuilder();

@@ -1,6 +1,6 @@
 # apogee-mail
 
-Mail and notifications for [Apogee](https://github.com/venomous-maker), as
+Mail for [Apogee](https://github.com/venomous-maker), as
 Laravel's:
 
 - **Mailables:** a view, Markdown in a mail theme with components, HTML or
@@ -8,8 +8,8 @@ Laravel's:
 - **Transports:** SMTP, log, array, sendmail, failover and round robin.
 - **Mailers:** several by name. Mail can be queued through apogee-queue, and
   there's a fake for tests.
-- **Notifications:** over mail, a database inbox, a log, or channels of your
-  own, sent now or on the queue.
+- **`MailMessage`:** the mail a notification builds (notifications themselves
+  are in [apogee-notifications](https://github.com/venomous-maker/apogee-notifications)).
 
 ```typescript
 import "std"
@@ -114,53 +114,20 @@ mailer.assertSent::<OrderShipped>(null, 1)       // exactly once
 mailer.assertQueued::<Welcome>()   mailer.assertNotSent::<Invoice>()   mailer.assertNothingSent()
 ```
 
-## Notifications
+## MailMessage
+
+A notification's mail, built line by line. [apogee-notifications](https://github.com/venomous-maker/apogee-notifications)
+sends it in the theme:
 
 ```typescript
-class InvoicePaid extends Notification {
-    public amount: long = 0
-    constructor(amount: long = 0) { self.amount = amount }
-    fn via(n: Notifiable) -> Array<string> { return ["mail", "database", "sms"] }
-    fn toMail(n: Notifiable) -> MailMessage {
-        return new MailMessage().subject("Payment received").greeting("Hi!").line("We got ${self.amount} KES.")
-            .action("View receipt", "https://x.io/r").line("Thanks for your business.")
-    }
-    fn toArray(n: Notifiable) -> HashMap<string, any> { return {"amount": self.amount} }
-}
-
-let notifications = new NotificationSender()
-notifications.mailer = mailer
-notifications.extend("sms", fn(n: Notifiable, x: Notification) { sms.send(n.routeNotificationFor("sms"), "Paid") })
-notifications.send(user, new InvoicePaid(500))
-notifications.send(user, new InvoicePaid(500).onQueue("notifications"))      // on the queue (sender.queueManager)
-notifications.route("mail", "ops@example.com").route("sms", "+254700000000")   // no user needed
+new MailMessage().subject("Invoice paid").greeting("Hi Ada,").line("We got your payment.")
+    .action("View invoice", url).line("Thanks!")
+    .from("billing@example.com", "Billing").replyTo("support@example.com").bcc("audit@example.com")
+    .attach("/tmp/invoice.pdf").tag("billing").mailer("smtp")
 ```
 
-**Who can be notified:** anything that implements `Notifiable`:
-
-- `routeNotificationFor(channel)` says where each channel sends.
-- `notifiableKey()` says who it is.
-
-**Channels:**
-
-| Channel | What it does |
-|---|---|
-| `mail` | a `MailMessage` (greeting, lines, an action button, salutation, subcopy) in the theme |
-| `database` | `toDatabase()` (or `toArray()`) in a `NotificationStore`; methods below |
-| `log` | a line per notification |
-| your own | added with `extend(name, fn)` |
-
-**Database inbox:** the store is `MemoryNotificationStore`, or
-`DatabaseNotificationStore(pool)` for a table. Either way it has
-`forNotifiable(key, unreadOnly)`, `markAsRead`, `markAllAsRead`, `delete` and
-`unreadCount`.
-
-**Other features:**
-
-- `shouldSend(n, channel)` can stop one channel.
-- `NotificationSent` and `NotificationFailed` fire as events.
-- The fake: `fake()`, `assertSentTo::<N>(user, check)`, `assertNotSentTo`,
-  `assertCount`.
+`success()` and `error()` set the button's colour; `salutation()` replaces
+"Regards, <app>".
 
 ## Tests
 
