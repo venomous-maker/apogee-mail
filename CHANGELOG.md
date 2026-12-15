@@ -6,6 +6,8 @@ compiler versions it builds with.
 
 ## Unreleased
 
+## 0.4.0 (2026-12-15)
+
 ### Breaking changes
 
 - Notifications move to their own package, apogee-notifications, with Laravel's
