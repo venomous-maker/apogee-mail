@@ -6,6 +6,8 @@ compiler versions it builds with.
 
 ## Unreleased
 
+### Breaking changes
+
 - Notifications move to their own package, apogee-notifications, with Laravel's
   feature set; import it alongside this one (an Apogee app gets both). Breaking:
   `Notification`, `Notifiable`, `NotificationSender` and the rest are no longer
