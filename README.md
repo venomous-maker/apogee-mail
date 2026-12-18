@@ -127,7 +127,10 @@ new MailMessage().subject("Invoice paid").greeting("Hi Ada,").line("We got your 
 ```
 
 `success()` and `error()` set the button's colour; `salutation()` replaces
-"Regards, <app>".
+"Regards, <app>". All of this text is shown as it is, so it may hold a user's
+words. For a paragraph of Markdown use `markdown("See **[the docs](url)**")`,
+with `MailText.escape(name)` around anything in it that is not yours. The same
+goes for a mailable's `markdown(source)`: its source is trusted.
 
 ## Tests
 

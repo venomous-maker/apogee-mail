@@ -205,7 +205,7 @@ namespace apogee {
         // Markdown (with components) rendered into the layout.
         fn render(markdown: string, subject: string) -> string {
             let body = Markdown.toHtml(self.components(markdown));
-            body = self.styleTags(body);
+            body = MailText.shown(self.styleTags(body), true);
             let footer = self.footer != "" ? self.footer : "© ${Moment.now().year()} " + Markdown.escape(self.appName) + ". All rights reserved.";
             let header = self.appUrl != "" ? "<a href=\"" + Markdown.escape(self.appUrl) + "\" style=\"color:" + self.accent + ";font-size:19px;font-weight:bold;text-decoration:none;\">" + Markdown.escape(self.appName) + "</a>"
                                            : "<span style=\"color:" + self.accent + ";font-size:19px;font-weight:bold;\">" + Markdown.escape(self.appName) + "</span>";
@@ -275,7 +275,50 @@ namespace apogee {
                 s = s[..at] + Str.trim(s[close + 1..end]) + ": " + url + s[end + 10..];
             }
             for (tag in ["@panel", "@endpanel", "@subcopy", "@endsubcopy"]) { s = Str.replace(s, tag, ""); }
-            return Markdown.toText(s);
+            return MailText.shown(Markdown.toText(s), false);
+        }
+    }
+
+    // Text as it stands inside Markdown mail: whatever it holds, it is read as text, not
+    // as markup, HTML, a component (@button) or a template's tags ({{ }}).
+    class MailText {
+        static fn escape(text: string) -> string {
+            let out = new Array<string>();
+            for (l in Str.split(Str.replace(Str.replace(text, "\r\n", "\n"), "\r", "\n"), "\n")) {
+                let line = Str.trim(l);                              // (four spaces would be code)
+                if (line == "") { continue; }
+                let sb = new StringBuilder();
+                for (i in 0..line.length) {
+                    let c = line[i] as int & 255;
+                    if (c < 32) { if (c == 9) { sb.appendChar(32); } continue; }
+                    // (three that Markdown has no escape for: the theme puts them back)
+                    if (c == 64) { sb.appendChar(1); continue; }
+                    if (c == 38) { sb.appendChar(2); continue; }
+                    if (c == 61 && i == 0) { sb.appendChar(3); continue; }   // (=== under a line makes it a heading)
+                    if (Str.contains("\\`*_{}[]()#+-.!|~<>", line[i..i + 1])) { sb.appendChar(92); }
+                    sb.appendChar(c);
+                }
+                out.push(sb.toString());
+            }
+            return Str.join(out, "  \n");
+        }
+        static fn shown(s: string, html: bool) -> string {
+            return Str.replace(Str.replace(Str.replace(s, "\x01", html ? "&#64;" : "@"), "\x02", html ? "&amp;" : "&"), "\x03", "=");
+        }
+        // An address with what would end it in @button(...) or a link percent-encoded; "" for
+        // one that runs a script.
+        static fn url(address: string) -> string {
+            let sb = new StringBuilder();
+            let u = Str.trim(address);
+            for (i in 0..u.length) {
+                let c = u[i] as int & 255;
+                if (c < 32) { continue; }
+                if (Str.contains(" \"'(),<>[\\]^`{|}*", u[i..i + 1])) { sb.append("%" + Str.upper(Integer.toHex(c as long))); } else { sb.appendChar(c); }
+            }
+            let out = sb.toString();
+            for (scheme in ["javascript:", "vbscript:", "data:"]) { if (Str.startsWith(Str.lower(out), scheme)) { return ""; } }
+            for (tag in ["@panel", "@endpanel", "@subcopy", "@endsubcopy", "@endbutton"]) { out = Str.replace(out, tag, "%40" + tag[1..]); }
+            return out;
         }
     }
 
@@ -308,8 +351,12 @@ namespace apogee {
         fn subject(s: string) -> MailMessage { self.subjectLine = s; return self; }
         fn greeting(s: string) -> MailMessage { self.greetingLine = s; return self; }
         fn salutation(s: string) -> MailMessage { self.salutationLine = s; return self; }
-        // A paragraph (before the action, or after it once one is set).
-        fn line(s: string) -> MailMessage { if (self.actionText == "") { self.lines.push(s); } else { self.outroLines.push(s); } return self; }
+        // A paragraph (before the action, or after it once one is set), shown as it is: what
+        // looks like markup in it is text, so it may hold a user's words.
+        fn line(s: string) -> MailMessage { return self.markdown(MailText.escape(s)); }
+        // A paragraph of Markdown, with its links and HTML: for text of the app's own only
+        // (a user's words in it go through MailText.escape).
+        fn markdown(s: string) -> MailMessage { if (self.actionText == "") { self.lines.push(s); } else { self.outroLines.push(s); } return self; }
         fn action(text: string, url: string) -> MailMessage { self.actionText = text; self.actionUrl = url; return self; }
         fn success() -> MailMessage { self.level = "success"; return self; }
         fn error() -> MailMessage { self.level = "error"; return self; }
@@ -324,15 +371,17 @@ namespace apogee {
         // As Markdown for the theme.
         fn toMarkdown(appName: string) -> string {
             let sb = new StringBuilder();
-            sb.append("# ").append(self.greetingLine != "" ? self.greetingLine : (self.level == "error" ? "Whoops!" : "Hello!")).append("\n\n");
+            sb.append("# ").append(self.greetingLine != "" ? Str.replace(MailText.escape(self.greetingLine), "  \n", " ") : (self.level == "error" ? "Whoops!" : "Hello!")).append("\n\n");
             for (l in self.lines) { sb.append(l).append("\n\n"); }
+            let label = Str.replace(MailText.escape(self.actionText), "  \n", " ");
+            let url = MailText.url(self.actionUrl);
             if (self.actionText != "") {
-                sb.append("@button(" + self.actionUrl + (self.level == "primary" ? "" : ", " + self.level) + ")" + self.actionText + "@endbutton\n\n");
+                sb.append("@button(" + url + (self.level == "primary" ? "" : ", " + self.level) + ")" + label + "@endbutton\n\n");
             }
             for (l in self.outroLines) { sb.append(l).append("\n\n"); }
-            sb.append(self.salutationLine != "" ? self.salutationLine : "Regards,  \n" + appName).append("\n\n");
+            sb.append(self.salutationLine != "" ? MailText.escape(self.salutationLine) : "Regards,  \n" + MailText.escape(appName)).append("\n\n");
             if (self.actionText != "") {
-                sb.append("@subcopy\nIf the \"" + self.actionText + "\" button doesn't work, copy this URL into your browser: [" + self.actionUrl + "](" + self.actionUrl + ")\n@endsubcopy\n");
+                sb.append("@subcopy\nIf the \"" + label + "\" button doesn't work, copy this URL into your browser: [" + MailText.escape(url) + "](" + url + ")\n@endsubcopy\n");
             }
             return sb.toString();
         }

@@ -6,6 +6,18 @@ compiler versions it builds with.
 
 ## Unreleased
 
+### Security
+
+- **Breaking:** a `MailMessage`'s `line()`, `greeting()`, `salutation()` and `action()`
+  text is shown as it is. It was read as Markdown and HTML before, so a user's name in a
+  notification could put links and images of their own into your mail, use the theme's
+  components (`@button`), and, where the mailer has views, run template tags (`{{ }}`).
+  For Markdown of your own, use the new `markdown()`; `MailText.escape(text)` makes a
+  user's words safe inside it and inside a mailable's Markdown. (apogee-view issue #2,
+  reported by @Steiner-254.)
+- A button's address may hold commas and brackets (it was cut short there), and may not
+  be a `javascript:`, `vbscript:` or `data:` one.
+
 ## 0.4.0 (2026-12-15)
 
 ### Breaking changes

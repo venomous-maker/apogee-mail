@@ -173,3 +173,23 @@ test "queued mail is sent by a worker; the fake records" {
     assertEq("${failed} ${t.messages().size()}", "true 1")
 }
 
+
+test "a MailMessage's text is text (apogee-view issue #2)" {
+    let theme = new MailTheme()
+    let bad = "Bob <img src=x> <a href=\"https://evil.example\">reset</a> [reset](https://evil.example) ![i](https://evil.example/i.png) **b** _c_ `d` &lt; R&D a@b.co " +
+              "@button(https://evil.example)Reset@endbutton @panel x @endpanel {{ 6 * 7 }} {!! 1 !!}\n# big\n===\n\n    - code\n1. one\n> q\n| a | b |\n|---|---|\n\x01\x02"
+    let m = new MailMessage().greeting(bad).line("Welcome, " + bad).action(bad, "https://shop.test/a?x=1&y=(2),3").line(bad).salutation(bad)
+    let md = m.toMarkdown("Shop")
+    assert(!Str.contains(md, "{{") && !Str.contains(md, "{!!"), md)
+    let html = theme.render(md, "s")
+    let control = theme.render(new MailMessage().greeting("a").line("b").action("c", "https://shop.test/a?x=1&y=(2),3").line("d").salutation("e").toMarkdown("Shop"), "s")
+    for (tag in ["<a ", "<img", "<h1", "<table", "<strong", "<em", "<code", "<ul", "<ol", "<blockquote", "<pre"]) { assertEq(tag + "${Str.count(html, tag)}", tag + "${Str.count(control, tag)}") }
+    assert(Str.contains(html, "Welcome, Bob &lt;img src=x&gt; &lt;a href=&quot;https://evil.example&quot;&gt;reset&lt;/a&gt; [reset](https://evil.example)"), html)
+    assert(Str.contains(html, "&amp;lt; R&amp;D a&#64;b.co &#64;button(https://evil.example)Reset&#64;endbutton &#64;panel x &#64;endpanel {{ 6 * 7 }}"), html)
+    assert(Str.contains(html, "href=\"https://shop.test/a?x=1&amp;y=%282%29%2C3\""), html)
+    let text = theme.text(md)
+    assert(Str.contains(text, "Welcome, Bob <img src=x> <a href=\"https://evil.example\">reset</a> [reset](https://evil.example) ![i](https://evil.example/i.png) **b** _c_ `d` &lt; R&D a@b.co @button(https://evil.example)Reset@endbutton @panel x @endpanel {{ 6 * 7 }}"), text)
+    assert(!Str.contains(new MailMessage().action("x", " java\nscript:alert(1)").toMarkdown("S"), "script:"))
+    // the app's own Markdown, asked for
+    assert(Str.contains(theme.render(new MailMessage().markdown("Read **[the docs](https://x.io)**").toMarkdown("S"), "s"), "<strong><a "))
+}
