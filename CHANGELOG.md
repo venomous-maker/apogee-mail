@@ -17,6 +17,7 @@ compiler versions it builds with.
   reported by @Steiner-254.)
 - A button's address may hold commas and brackets (it was cut short there), and may not
   be a `javascript:`, `vbscript:` or `data:` one.
+- Uses apogee-view 0.3.0, where `@json` is safe inside a script.
 
 ## 0.4.0 (2026-12-15)
 
