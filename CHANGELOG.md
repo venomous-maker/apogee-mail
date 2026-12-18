@@ -6,6 +6,8 @@ compiler versions it builds with.
 
 ## Unreleased
 
+## 0.5.0 (2026-12-18)
+
 ### Security
 
 - **Breaking:** a `MailMessage`'s `line()`, `greeting()`, `salutation()` and `action()`
