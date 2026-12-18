@@ -2,10 +2,10 @@
 apogee-support = { source = "github.com/venomous-maker/apogee-support", version = "v0.2.1", commit = "f50919992a58fa5effdd8996d63e571acb0d5c87" }
 apogee-queue = { source = "github.com/venomous-maker/apogee-queue", version = "v0.3.4", commit = "fa6860e1cae571f1a91064670529ea844bb43073" }
 grav-redis = { source = "github.com/venomous-maker/grav-redis", version = "v0.2.2", commit = "d106c93e198e605d898833211723b70e6b80a8fb" }
-apogee-view = { source = "github.com/venomous-maker/apogee-view", version = "v0.2.2", commit = "cd9538363b63f97c5548ad32e1cd5ccc302ee9d2" }
+grav-db = { source = "github.com/venomous-maker/grav-db", version = "v0.2.1", commit = "22e0d204526df76e4b6f8c83d35799c975c9ecba" }
+apogee-view = { source = "github.com/venomous-maker/apogee-view", version = "v0.3.0", commit = "52624ba881524f8ca63da3ccff5fd4712d379212" }
 apogee-http = { source = "github.com/venomous-maker/apogee-http", version = "v0.3.1", commit = "c759c20b2969e8f4736b72874a49e3eb33851094" }
 apogee-container = { source = "github.com/venomous-maker/apogee-container", version = "v0.2.1", commit = "3f1b948d5a2be9d90b5487122685557ebd42fbb1" }
 apogee-events = { source = "github.com/venomous-maker/apogee-events", version = "v0.2.1", commit = "735018b14dab9d3eab0e5d0c9f9c9e085ed2d632" }
 grav-cache = { source = "github.com/venomous-maker/grav-cache", version = "v0.2.5", commit = "9d4cd222d7293ba0c6d8ac5d84f3022cc8519eb3" }
 grav-orbit = { source = "github.com/venomous-maker/grav-orbit", version = "v0.3.2", commit = "fe3108976c034e37524745b2747550a152ffe583" }
-grav-db = { source = "github.com/venomous-maker/grav-db", version = "v0.2.1", commit = "22e0d204526df76e4b6f8c83d35799c975c9ecba" }
