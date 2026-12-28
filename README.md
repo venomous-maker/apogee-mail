@@ -84,13 +84,13 @@ The text part turns a button into `Label: url`.
 | `LogTransport(path)` / `LogTransport.to(fn)` | the MIME text, to a file or a function (development) |
 | `ArrayTransport` | kept in memory (tests, previews) |
 | `SendmailTransport(command)` | the local `sendmail -t -i` |
-| `FailoverTransport([a, b])` | the first that sends |
-| `RoundRobinTransport([a, b])` | in turn, falling over to the others |
+| `FailoverTransport(a, b)` (or an array) | the first that sends |
+| `RoundRobinTransport(a, b)` (or an array) | in turn, falling over to the others |
 
 ## Mailers
 
 - **Recipients:** `mailer.to(…).cc(…).bcc(…)`, then `.send(m)`, `.queue(m)` or
-  `.later(seconds, m)`.
+  `.later(seconds, m)`. `cc` and `bcc` take several at once: `.cc("ada@example.com", "bob@example.com")`.
 - **Quick mail:** `mailer.raw(to, subject, text)` sends one without a class.
 - **Previews:** `mailer.preview(m)` gives the HTML, for a route while you
   design a mail.
