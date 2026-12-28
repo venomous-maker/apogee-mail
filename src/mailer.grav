@@ -152,8 +152,10 @@ namespace apogee {
         // HTML as readable text: links as "text (url)", block ends as new lines, tags dropped.
         static fn htmlToText(html: string) -> string {
             let s = html;
-            let head = Str.indexOf(Str.lower(s), "<body");
-            if (head >= 0) { s = s[Str.indexFrom(s, ">", head) + 1..]; }
+            // (lower case once, not again for each link and tag)
+            let low = Str.lower(s);
+            let head = Str.indexOf(low, "<body");
+            if (head >= 0) { let from = Str.indexFrom(s, ">", head) + 1; s = s[from..]; low = low[from..]; }
             let sb = new StringBuilder();
             let i = 0;
             while (i < s.length) {
@@ -161,10 +163,11 @@ namespace apogee {
                 if (c == 60) {
                     let close = Str.indexFrom(s, ">", i);
                     if (close < 0) { break; }
-                    let tag = Str.lower(s[i + 1..close]);
+                    let tag = low[i + 1..close];
                     if (Str.startsWith(tag, "a ") && Str.contains(tag, "href=\"")) {
-                        let href = Text.betweenFirst(s[i + 1..close], "href=\"", "\"");
-                        let end = Str.indexFrom(Str.lower(s), "</a>", close);
+                        let from = Str.indexFrom(low, "href=\"", i) + 6;       // (HREF too)
+                        let href = s[from..Str.indexFrom(s, "\"", from)];
+                        let end = Str.indexFrom(low, "</a>", close);
                         let label = end > 0 ? Mailer.htmlToText(s[close + 1..end]) : "";
                         sb.append(label == href || label == "" ? href : label + " (" + href + ")");
                         i = end > 0 ? end + 4 : close + 1;
@@ -172,7 +175,7 @@ namespace apogee {
                     }
                     if (Str.startsWith(tag, "style") || Str.startsWith(tag, "script") || Str.startsWith(tag, "title")) {
                         let name = Str.startsWith(tag, "style") ? "style" : (Str.startsWith(tag, "script") ? "script" : "title");
-                        let end = Str.indexFrom(Str.lower(s), "</" + name + ">", close);
+                        let end = Str.indexFrom(low, "</" + name + ">", close);
                         i = end > 0 ? end + name.length + 3 : close + 1;
                         continue;
                     }
@@ -226,8 +229,9 @@ namespace apogee {
         private bccList: Array<string>
         constructor(mailer: Mailer) { self.mailer = mailer; self.toList = new Array<Array<string>>(); self.ccList = new Array<string>(); self.bccList = new Array<string>(); }
         fn to(address: string, name: string = "") -> PendingMail { self.toList.push([address, name]); return self; }
-        fn cc(address: string) -> PendingMail { self.ccList.push(address); return self; }
-        fn bcc(address: string) -> PendingMail { self.bccList.push(address); return self; }
+        // One or several: cc("ada@example.com", "bob@example.com"), or cc(...addresses).
+        fn cc(...addresses: string) -> PendingMail { for (a in addresses) { self.ccList.push(a); } return self; }
+        fn bcc(...addresses: string) -> PendingMail { for (a in addresses) { self.bccList.push(a); } return self; }
         private fn fill(m: Mailable) -> Mailable {
             for (a in self.toList) { m.to(a[0], a[1]); }
             for (a in self.ccList) { m.cc(a); }

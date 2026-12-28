@@ -75,7 +75,7 @@ namespace apogee {
         private lock: Mutex
         constructor() { self.sent = new Array<RenderedMail>(); self.lock = new Mutex(); }
         fn name() -> string { return "array"; }
-        fn send(mail: RenderedMail) -> string { self.lock.lock(); self.sent.push(mail); self.lock.unlock(); return "array-${self.sent.size()}"; }
+        fn send(mail: RenderedMail) -> string { self.lock.lock(); self.sent.push(mail); let n = self.sent.size(); self.lock.unlock(); return "array-${n}"; }
         fn messages() -> Array<RenderedMail> { self.lock.lock(); let out = self.sent.copy(); self.lock.unlock(); return out; }
         fn flush() { self.lock.lock(); self.sent = new Array<RenderedMail>(); self.lock.unlock(); }
     }
@@ -86,11 +86,9 @@ namespace apogee {
         constructor(command: string = "/usr/sbin/sendmail -t -i") { self.command = command; }
         fn name() -> string { return "sendmail"; }
         fn send(mail: RenderedMail) -> string {
-            let file = Path.combine(Dir.temp(), "apogee-mail-" + Text.random(12) + ".eml");
-            new File(file).write(mail.toMime());
-            let r = Process.run(self.command + " < '" + file + "' 2>&1");
-            new File(file).delete();
-            if (r.code != 0) { throw new MailException("sendmail failed (exit ${r.code}): " + Str.trim(r.output)); }
+            // (through a pipe: the mail is never in a file others could read)
+            let r = new Command("sh").args(["-c", "(" + self.command + ") 2>&1"]).stdin(mail.toMime()).run();
+            if (r.code != 0) { throw new MailException("sendmail failed (exit ${r.code}): " + Str.trim(r.stdout)); }
             return Text.ulid();
         }
     }
@@ -99,6 +97,8 @@ namespace apogee {
     class FailoverTransport implements MailTransport {
         public transports: Array<MailTransport>
         constructor(transports: Array<MailTransport>) { self.transports = transports; }
+        // Written out: new FailoverTransport(primary, backup).
+        constructor(...transports: MailTransport) { self.transports = new Array<MailTransport>(); for (t in transports) { self.transports.push(t); } }
         fn name() -> string { return "failover"; }
         fn send(mail: RenderedMail) -> string {
             let errors = new Array<string>();
@@ -114,6 +114,8 @@ namespace apogee {
         public transports: Array<MailTransport>
         private next: AtomicInt
         constructor(transports: Array<MailTransport>) { self.transports = transports; self.next = new AtomicInt(0); }
+        // Written out: new RoundRobinTransport(one, two).
+        constructor(...transports: MailTransport) { self.transports = new Array<MailTransport>(); for (t in transports) { self.transports.push(t); } self.next = new AtomicInt(0); }
         fn name() -> string { return "roundrobin"; }
         fn send(mail: RenderedMail) -> string {
             let n = self.transports.size();
