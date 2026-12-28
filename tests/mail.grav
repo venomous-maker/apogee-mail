@@ -115,6 +115,38 @@ test "transports: log, failover, round robin, and events that change or cancel m
     assertEq("${t.messages().size()} ${t.messages()[0].subject}", "1 [test] Welcome")
 }
 
+test "sendmail: the mail goes through a pipe, a failure says why" {
+    let dir = Path.combine(Dir.temp(), "apogee-mail-sendmail-${Process.pid()}")
+    Dir.create(dir)
+    try {
+        mailer(new SendmailTransport("cat > '" + dir + "/got.eml'")).to("ada@x.io").send(new Invoice())
+        let got = new File(dir + "/got.eml").read()
+        assertEq("${Str.contains(got, "Subject: Invoice")} ${Str.contains(got, "invoice.csv")}", "true true")
+        let why = ""
+        try { mailer(new SendmailTransport("cat > /dev/null; echo no such user >&2; exit 67")).to("ada@x.io").send(new Invoice()) }
+        catch (e: MailException) { why = e.message() }
+        assertEq(why, "sendmail failed (exit 67): no such user")
+    } finally { Dir.removeAll(dir) }
+}
+
+test "transports and recipients written out" {
+    let a = new ArrayTransport()
+    let b = new ArrayTransport()
+    let rr = mailer(new RoundRobinTransport(a, b))
+    for (i in 0..4) { rr.to("x@x.io").cc("c1@x.io", "c2@x.io").bcc("d1@x.io", "d2@x.io").send(new Invoice()) }
+    assertEq("${a.messages().size()} ${b.messages().size()}", "2 2")
+    assertEq("${a.messages()[0].cc.size()} ${a.messages()[0].bcc.size()}", "2 2")
+    let broken = new SmtpTransport("127.0.0.1", 1)
+    broken.timeoutMs = 500
+    mailer(new FailoverTransport(broken, b)).to("x@x.io").send(new Invoice())
+    assertEq(b.messages().size(), 3)
+}
+
+test "HTML as text: upper case tags, links, styles, text before the body" {
+    let html = "<HTML><HEAD><STYLE>p{}</STYLE><TITLE>T</TITLE></HEAD><BODY class=\"x\"><P>Hi &amp; bye</P><A HREF=\"no\">odd</A> <a href=\"https://X.io/A\">Go <B>There</B></A><SCRIPT>if (a<b) {}</SCRIPT><ul><LI>one<li>two</ul>"
+    assertEq(Mailer.htmlToText(html), "Hi & bye\nodd (no) Go There (https://X.io/A)- one- two")
+}
+
 test "SMTP against a local server" {
     let server = TcpListener.bind("127.0.0.1", 0)
     let port = server.port()
