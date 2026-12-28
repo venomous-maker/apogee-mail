@@ -6,6 +6,8 @@ compiler versions it builds with.
 
 ## Unreleased
 
+## 0.6.0 (2026-12-29)
+
 Needs grav 1.24.0 or later.
 
 - Written-out lists: `new FailoverTransport(a, b)`, `new RoundRobinTransport(a, b)`, and
