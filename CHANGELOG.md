@@ -6,6 +6,17 @@ compiler versions it builds with.
 
 ## Unreleased
 
+Needs grav 1.24.0 or later.
+
+- Written-out lists: `new FailoverTransport(a, b)`, `new RoundRobinTransport(a, b)`, and
+  `cc(...)` and `bcc(...)` with several addresses. The array forms stay.
+- **Fixed: `SendmailTransport` wrote each mail to a file in the temporary folder**, left
+  there when the command could not run. The mail now goes to the command through a pipe.
+- The plain text made from an HTML mail takes time in line with its length: it was
+  put in lower case again for every link, style and script.
+- The plain text of a link written `<A HREF="…">` has its address.
+- `ArrayTransport` numbers its messages safely when several threads send.
+
 ## 0.5.0 (2026-12-18)
 
 ### Security
