@@ -1,13 +1,13 @@
 name = "apogee-mail"
 lib = "src/all.grav"
-grav = ">=1.24.0"
+grav = ">=1.25.0"
 paths = ["src"]
 
 [dependencies]
-apogee-support = "github.com/venomous-maker/apogee-support@v0.3.0"
-apogee-queue = "github.com/venomous-maker/apogee-queue@v0.5.0"
-apogee-view = "github.com/venomous-maker/apogee-view@v0.4.0"
-apogee-http = "github.com/venomous-maker/apogee-http@v0.6.0"
-apogee-container = "github.com/venomous-maker/apogee-container@v0.3.0"
-apogee-events = "github.com/venomous-maker/apogee-events@v0.3.0"
-grav-cache = "github.com/venomous-maker/grav-cache@v0.3.0"
+apogee-support = "github.com/venomous-maker/apogee-support@v0.3.1"
+apogee-queue = "github.com/venomous-maker/apogee-queue@v0.5.1"
+apogee-view = "github.com/venomous-maker/apogee-view@v0.4.1"
+apogee-http = "github.com/venomous-maker/apogee-http@v0.7.0"
+apogee-container = "github.com/venomous-maker/apogee-container@v0.3.1"
+apogee-events = "github.com/venomous-maker/apogee-events@v0.3.1"
+grav-cache = "github.com/venomous-maker/grav-cache@v0.4.0"
